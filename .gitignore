@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# banco local
+*.db
+*.db-journal
+
+.vscode/
+.idea/
+.DS_Store
