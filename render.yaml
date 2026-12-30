@@ -15,4 +15,4 @@ services:
       - key: PAYMENT_GATEWAY
         value: mock
       - key: TRUST_PROXY
-        value: 2 # borda da rede e balanceador do Render
+        value: 3 # Cloudflare e a rede interna do Render; conferido no ar
