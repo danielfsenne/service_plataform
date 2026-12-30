@@ -3,7 +3,7 @@ import type { PrismaClient, User } from '@prisma/client';
 import { z } from 'zod';
 import { AppError } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
-import { isUniqueViolation } from './orderService.js';
+import { isUniqueViolation } from '../lib/prisma.js';
 
 export const SESSION_DAYS = 7;
 

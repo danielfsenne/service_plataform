@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { isValidCpf } from '../lib/cpf.js';
 import { AppError, notFound } from '../lib/errors.js';
+import { isUniqueViolation } from '../lib/prisma.js';
 
 const onlyDigits = (value: string) => value.replace(/\D/g, '');
 
@@ -24,12 +25,32 @@ export const createOrderSchema = z.strictObject({
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
+export const listOrdersSchema = z.object({
+  status: z.enum(['PENDING', 'PAID', 'REFUNDED']).optional(),
+  service: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(5),
+});
+
+export type ListOrdersInput = z.infer<typeof listOrdersSchema>;
+
+/** Quem faz a requisição: o id da pessoa logada ou null. */
+export type Viewer = string | null;
+
+/**
+ * Pedido feito com login só é visível para o dono. Pedido sem login é acessado pelo link.
+ * Responde 404, e não 403, para não confirmar que o pedido existe.
+ */
+export function assertCanView(order: { userId: string | null }, viewer: Viewer) {
+  if (order.userId && order.userId !== viewer) throw notFound('Pedido não encontrado.');
+}
+
 export class OrderService {
   constructor(private readonly prisma: PrismaClient) {}
 
   /** A mesma chave com os mesmos dados devolve o pedido já criado, sem duplicar. */
-  async create(input: CreateOrderInput, idempotencyKey: string) {
-    const requestHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
+  async create(input: CreateOrderInput, idempotencyKey: string, viewer: Viewer) {
+    const requestHash = createHash('sha256').update(JSON.stringify([viewer, input])).digest('hex');
 
     const existing = await this.findByKey(idempotencyKey, requestHash);
     if (existing) return { order: existing, created: false };
@@ -41,6 +62,7 @@ export class OrderService {
       const order = await this.prisma.order.create({
         data: {
           serviceId: service.id,
+          userId: viewer,
           serviceName: service.name,
           amountCents: service.priceCents,
           customerName: input.customer.name,
@@ -62,13 +84,30 @@ export class OrderService {
     }
   }
 
-  async get(id: string) {
+  async get(id: string, viewer: Viewer) {
     const order = await this.prisma.order.findUnique({
       where: { id },
       include: { service: true, payments: { orderBy: { attempt: 'desc' }, take: 1 } },
     });
     if (!order) throw notFound('Pedido não encontrado.');
+    assertCanView(order, viewer);
     return order;
+  }
+
+  async list(userId: string, { status, service, page, pageSize }: ListOrdersInput) {
+    const where = { userId, status, service: service ? { slug: service } : undefined };
+    const [total, orders] = await this.prisma.$transaction([
+      this.prisma.order.count({ where }),
+      this.prisma.order.findMany({
+        where,
+        include: { service: true, payments: { orderBy: { attempt: 'desc' }, take: 1 } },
+        // O id desempata pedidos do mesmo instante, para nenhum se repetir entre páginas.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+    return { orders, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
   }
 
   private async findByKey(idempotencyKey: string, requestHash: string) {
@@ -79,6 +118,3 @@ export class OrderService {
     return order;
   }
 }
-
-export const isUniqueViolation = (err: unknown) =>
-  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';

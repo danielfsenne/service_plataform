@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import type { Payment, PrismaClient } from '@prisma/client';
 import { AppError, notFound } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
+import { isUniqueViolation } from '../lib/prisma.js';
 import {
   InvalidWebhookError,
   type GatewayStatus,
   type GatewayTransaction,
   type PaymentGateway,
 } from '../gateways/PaymentGateway.js';
-import { isUniqueViolation } from './orderService.js';
+import { assertCanView, type Viewer } from './orderService.js';
 
 export type PaymentStatus = 'CREATED' | GatewayStatus;
 
@@ -42,9 +43,10 @@ export class PaymentService {
   ) {}
 
   /** Inicia o PIX, ou devolve o que já está em andamento. */
-  async start(orderId: string): Promise<{ payment: Payment; created: boolean }> {
+  async start(orderId: string, viewer: Viewer): Promise<{ payment: Payment; created: boolean }> {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { service: true } });
     if (!order) throw notFound('Pedido não encontrado.');
+    assertCanView(order, viewer);
 
     let latest = await this.findLatest(orderId);
     if (latest) latest = await this.refresh(latest);
@@ -96,8 +98,10 @@ export class PaymentService {
     return { payment: await this.find(payment.id), created: true };
   }
 
-  async get(id: string): Promise<Payment> {
-    return this.refresh(await this.find(id));
+  async get(id: string, viewer: Viewer): Promise<Payment> {
+    const payment = await this.find(id);
+    assertCanView(payment.order, viewer);
+    return this.refresh(payment);
   }
 
   async handleWebhook(rawBody: Buffer, signature: string | undefined): Promise<void> {
@@ -173,8 +177,8 @@ export class PaymentService {
     return this.prisma.payment.findFirst({ where: { orderId }, orderBy: { attempt: 'desc' } });
   }
 
-  private async find(id: string): Promise<Payment> {
-    const payment = await this.prisma.payment.findUnique({ where: { id } });
+  private async find(id: string) {
+    const payment = await this.prisma.payment.findUnique({ where: { id }, include: { order: true } });
     if (!payment) throw notFound('Pagamento não encontrado.');
     return payment;
   }

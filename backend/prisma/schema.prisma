@@ -28,6 +28,7 @@ model User {
   passwordHash String
   createdAt    DateTime  @default(now())
   sessions     Session[]
+  orders       Order[]
 }
 
 /// O banco guarda só o hash do token: quem ler a tabela não consegue usar as sessões.
@@ -47,6 +48,9 @@ model Order {
   service        Service   @relation(fields: [serviceId], references: [id])
   // Cópia do serviço no momento da compra: mudar o catálogo não altera pedidos antigos.
   serviceName    String
+  // Vazio nas compras feitas sem login.
+  userId         String?
+  user           User?     @relation(fields: [userId], references: [id])
   amountCents    Int
   customerName   String
   customerEmail  String
@@ -59,6 +63,9 @@ model Order {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   payments       Payment[]
+
+  // Consulta do histórico: pedidos da pessoa, do mais novo ao mais antigo.
+  @@index([userId, createdAt])
 }
 
 /// status: CREATED | PENDING | SUCCEEDED | FAILED | CANCELED | EXPIRED | REFUNDED

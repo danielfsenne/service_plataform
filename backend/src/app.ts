@@ -69,7 +69,7 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
   app.use('/api/services', servicesRouter(prisma));
   app.use('/api/orders', ordersRouter(orders));
   app.use('/api', paymentsRouter(payments));
-  if (gateway instanceof MockGateway) app.use('/api/dev', devRouter(prisma, gateway, payments));
+  if (gateway instanceof MockGateway) app.use('/api/dev', devRouter(gateway, payments));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
