@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import type { PrismaClient } from '@prisma/client';
 import cors from 'cors';
 import express from 'express';
@@ -70,6 +71,15 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
   app.use('/api/orders', ordersRouter(orders));
   app.use('/api', paymentsRouter(payments));
   if (gateway instanceof MockGateway) app.use('/api/dev', devRouter(gateway, payments));
+
+  app.use('/api', notFoundHandler);
+
+  if (env.STATIC_DIR) {
+    const root = resolve(env.STATIC_DIR);
+    app.use(express.static(root));
+    // As rotas do site são resolvidas no navegador.
+    app.get('*', (_req, res) => res.sendFile('index.html', { root }));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

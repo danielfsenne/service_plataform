@@ -16,15 +16,15 @@ services:
       timeout: 3s
       retries: 20
 
-  backend:
-    build: ./backend
+  app:
+    build: .
+    ports:
+      - '${WEB_PORT:-8088}:3333'
     depends_on:
       db:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://atelie:atelie@db:5432/atelie
-      FRONTEND_URL: http://localhost:${WEB_PORT:-8088}
-      TRUST_PROXY: 1
       PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-mock}
       PAGSMILE_BASE_URL: ${PAGSMILE_BASE_URL:-https://gateway-test.pagsmile.com}
       PAGSMILE_APP_ID: ${PAGSMILE_APP_ID:-}
@@ -35,14 +35,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
-
-  frontend:
-    build: ./frontend
-    ports:
-      - '${WEB_PORT:-8088}:80'
-    depends_on:
-      backend:
-        condition: service_healthy
 
 volumes:
   pgdata:

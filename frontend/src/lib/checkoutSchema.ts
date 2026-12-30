@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { onlyDigits } from './format';
 
-// Evita o uso de eval pelo Zod, bloqueado pela política de segurança (CSP) do nginx.
+// Evita o uso de eval pelo Zod, bloqueado pela política de segurança (CSP) da API.
 z.config({ jitless: true });
 
 function isValidCpf(value: string): boolean {

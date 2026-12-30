@@ -10,6 +10,7 @@ export const envSchema = z
     DATABASE_URL: z.string().min(1),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    STATIC_DIR: z.preprocess(emptyToUndefined, z.string().optional()),
     PAYMENT_GATEWAY: z.enum(['mock', 'pagsmile']).default('mock'),
     PAGSMILE_BASE_URL: z.string().url().default('https://gateway-test.pagsmile.com'),
     PAGSMILE_APP_ID: z.preprocess(emptyToUndefined, z.string().optional()),
