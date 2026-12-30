@@ -559,3 +559,15 @@ select {
   font-size: 1.15rem;
   margin-bottom: 0.5rem;
 }
+
+@media (max-width: 30rem) {
+  .site-header .container {
+    flex-wrap: wrap;
+    padding-block: 0.3rem;
+  }
+
+  .pagination span {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
