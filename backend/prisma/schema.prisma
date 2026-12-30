@@ -21,6 +21,25 @@ model Service {
   orders       Order[]
 }
 
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+/// O banco guarda só o hash do token: quem ler a tabela não consegue usar as sessões.
+model Session {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
 /// status: PENDING | PAID | REFUNDED
 model Order {
   id             String    @id @default(uuid())

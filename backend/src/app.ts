@@ -10,12 +10,15 @@ import type { PaymentGateway } from './gateways/PaymentGateway.js';
 import { AppError } from './lib/errors.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { currentUser } from './middlewares/currentUser.js';
+import { authRouter } from './routes/auth.js';
 import { devRouter } from './routes/dev.js';
 import { docsRouter } from './routes/docs.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { servicesRouter } from './routes/services.js';
 import { webhooksRouter } from './routes/webhooks.js';
+import { AuthService } from './services/authService.js';
 import { OrderService } from './services/orderService.js';
 import { PaymentService } from './services/paymentService.js';
 
@@ -26,6 +29,7 @@ export interface AppDeps {
 }
 
 export function createApp({ env, prisma, gateway }: AppDeps) {
+  const auth = new AuthService(prisma);
   const orders = new OrderService(prisma);
   const payments = new PaymentService(prisma, gateway);
 
@@ -40,6 +44,8 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
   // Antes do express.json, que consumiria o corpo bruto usado na assinatura.
   app.use('/api/webhooks', webhooksRouter(payments));
   app.use(express.json({ limit: '20kb' }));
+
+  app.use(currentUser(auth));
 
   // Limita só a criação de pedidos e cobranças; as consultas da tela são frequentes.
   app.use(
@@ -59,6 +65,7 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
     res.json({ status: 'ok', gateway: gateway.name });
   });
   app.use('/api/docs', docsRouter());
+  app.use('/api/auth', authRouter(auth, env));
   app.use('/api/services', servicesRouter(prisma));
   app.use('/api/orders', ordersRouter(orders));
   app.use('/api', paymentsRouter(payments));
