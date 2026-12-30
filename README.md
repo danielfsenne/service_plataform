@@ -6,6 +6,14 @@ Projeto feito para o desafio técnico de Desenvolvedor Full Stack Júnior. O obj
 
 > **O pagamento roda em modo simulado por padrão.** A integração com o Pagsmile está implementada, mas não foi testada no sandbox real por falta de credenciais. Veja [Gateway de pagamento](#gateway-de-pagamento).
 
+## Acesso online
+
+- Aplicação: https://atelie-digital.onrender.com
+- API: https://atelie-digital.onrender.com/api
+- Swagger: https://atelie-digital.onrender.com/api/docs
+
+A hospedagem é gratuita: depois de 15 minutos sem uso, o primeiro acesso pode levar cerca de um minuto. Use apenas dados fictícios.
+
 ## Tecnologias
 
 | Camada | Ferramentas |
