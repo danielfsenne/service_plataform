@@ -7,6 +7,7 @@ import { LoadError } from './components/Feedback';
 import { Layout } from './components/Layout';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { HomePage } from './pages/HomePage';
+import { OrderPage } from './pages/OrderPage';
 import { ServicePage } from './pages/ServicePage';
 import './styles/global.css';
 
@@ -19,6 +20,7 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/servicos/:slug', element: <ServicePage /> },
       { path: '/checkout/:slug', element: <CheckoutPage /> },
+      { path: '/pedidos/:id', element: <OrderPage /> },
       { path: '*', element: <LoadError error={notFound} onRetry={() => undefined} /> },
     ],
   },
