@@ -127,7 +127,7 @@ Após falha, cancelamento ou expiração, a pessoa pode gerar um novo PIX para o
 
 ### Simulador (padrão)
 
-Foi necessário porque não havia credenciais de sandbox durante o desenvolvimento. A documentação do Pagsmile informa que elas vêm do painel do lojista, e não encontrei cadastro aberto. Do Juntos Se Faz, não encontrei documentação pública.
+Foi necessário porque não havia credenciais de sandbox durante o desenvolvimento. A documentação do Pagsmile informa que elas vêm do painel do lojista, e não encontrei cadastro aberto. Do Juntos Se Faz, a [documentação](https://www.juntosefaz.com.br/gateway/docs) é pública, mas a liberação do acesso ao ambiente de testes exigiu pagamento. Por isso, optei pelo simulador local.
 
 O simulador é identificado na tela como "Ambiente de simulação" e tem botões para aprovar, recusar, cancelar ou expirar. O código PIX gerado é propositalmente inválido. Cada resultado passa pelo mesmo tratamento de um webhook real, com assinatura e consulta. As rotas `/api/dev` só existem nesse modo.
 
