@@ -6,7 +6,9 @@ import { pinoHttp } from 'pino-http';
 import type { Env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { ordersRouter } from './routes/orders.js';
 import { servicesRouter } from './routes/services.js';
+import { OrderService } from './services/orderService.js';
 
 export interface AppDeps {
   env: Env;
@@ -26,6 +28,7 @@ export function createApp({ env, prisma }: AppDeps) {
     res.json({ status: 'ok', gateway: env.PAYMENT_GATEWAY });
   });
   app.use('/api/services', servicesRouter(prisma));
+  app.use('/api/orders', ordersRouter(new OrderService(prisma)));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
