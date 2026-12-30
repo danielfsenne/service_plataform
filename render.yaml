@@ -1,0 +1,18 @@
+# Deploy gratuito no Render. O banco fica no Neon; veja o README.
+services:
+  - type: web
+    name: atelie-digital
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false # informado no painel, nunca no repositório
+      - key: PAYMENT_GATEWAY
+        value: mock
+      - key: TRUST_PROXY
+        value: 1
