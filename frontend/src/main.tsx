@@ -5,6 +5,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ApiError } from './api/client';
 import { LoadError } from './components/Feedback';
 import { Layout } from './components/Layout';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { HomePage } from './pages/HomePage';
 import { ServicePage } from './pages/ServicePage';
 import './styles/global.css';
@@ -17,6 +18,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/servicos/:slug', element: <ServicePage /> },
+      { path: '/checkout/:slug', element: <CheckoutPage /> },
       { path: '*', element: <LoadError error={notFound} onRetry={() => undefined} /> },
     ],
   },
