@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { Field } from '../components/Field';
 import { Loading, LoadError } from '../components/Feedback';
+import { useAuth } from '../lib/auth';
 import { checkoutSchema, type CheckoutForm } from '../lib/checkoutSchema';
 import { formatCpf, formatPhone, formatPrice } from '../lib/format';
 import { useFetch } from '../lib/useFetch';
@@ -15,6 +16,8 @@ export function CheckoutPage() {
   useTitle('Checkout');
   const { slug = '' } = useParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { user } = useAuth();
   const { data: service, error, reload } = useFetch(
     useCallback((signal: AbortSignal) => api.getService(slug, signal), [slug]),
   );
@@ -24,8 +27,17 @@ export function CheckoutPage() {
     register,
     handleSubmit,
     setError,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutForm>({ resolver: zodResolver(checkoutSchema) });
+
+  // Completa com os dados da conta sem apagar o que já foi digitado.
+  useEffect(() => {
+    if (!user) return;
+    if (!getValues('name')) setValue('name', user.name);
+    if (!getValues('email')) setValue('email', user.email);
+  }, [user, service, getValues, setValue]);
 
   /** Reenviar os mesmos dados usa a mesma chave, para não duplicar o pedido. */
   function idempotencyKeyFor(content: string) {
@@ -58,6 +70,14 @@ export function CheckoutPage() {
     <div className="split">
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <h1>Finalizar contratação</h1>
+        {!user && (
+          <p>
+            <Link to="/entrar" state={{ from: pathname }}>
+              Entre na sua conta
+            </Link>{' '}
+            para guardar este pedido no histórico, ou continue sem conta.
+          </p>
+        )}
         <Field id="name" label="Nome completo" error={errors.name?.message}>
           <input autoComplete="name" {...register('name')} />
         </Field>

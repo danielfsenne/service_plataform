@@ -28,6 +28,12 @@ export interface Order {
   payment: Payment | null;
 }
 
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
 export interface NewOrder {
   serviceSlug: string;
   customer: { name: string; email: string; phone: string; cpf: string };
@@ -52,7 +58,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init,
       headers: { 'Content-Type': 'application/json', ...init.headers },
     });
-    body = await response.json();
+    // 204 não tem corpo.
+    body = response.status === 204 ? undefined : await response.json();
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     throw new ApiError(0, 'Não conseguimos falar com o servidor. Verifique sua conexão e tente de novo.');
@@ -71,6 +78,12 @@ const post = (body?: unknown, headers?: Record<string, string>): RequestInit => 
 });
 
 export const api = {
+  me: () => request<{ user: User | null }>('/auth/me').then((r) => r.user),
+  register: (data: { name: string; email: string; password: string }) =>
+    request<{ user: User }>('/auth/register', post(data)).then((r) => r.user),
+  login: (data: { email: string; password: string }) =>
+    request<{ user: User }>('/auth/login', post(data)).then((r) => r.user),
+  logout: () => request<void>('/auth/logout', post()),
   listServices: (signal?: AbortSignal) =>
     request<{ services: Service[] }>('/services', { signal }).then((r) => r.services),
   getService: (slug: string, signal?: AbortSignal) =>

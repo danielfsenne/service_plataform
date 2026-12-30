@@ -1,11 +1,19 @@
 import { useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../lib/auth';
 
 export function Layout() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, loading, logout } = useAuth();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  async function handleLogout() {
+    // Se a rede falhar, a sessão continua válida e a pessoa segue vendo o botão Sair.
+    if (await logout()) navigate('/');
+  }
 
   return (
     <>
@@ -17,14 +25,22 @@ export function Layout() {
           <Link to="/" className="brand">
             Ateliê Digital
           </Link>
-          <Link to="/#servicos">Serviços</Link>
+          <nav aria-label="Principal">
+            <Link to="/#servicos">Serviços</Link>
+            {!loading && !user && <Link to="/entrar">Entrar</Link>}
+            {user && (
+              <button className="link-button" onClick={handleLogout}>
+                Sair
+              </button>
+            )}
+          </nav>
         </div>
       </header>
       <main id="conteudo" className="container">
         <Outlet />
       </main>
       <footer className="site-footer">
-        <div className="container">Projeto de demonstração. Nenhum serviço é vendido de verdade.</div>
+        <div className="container">Projeto de demonstração. Nenhum serviço é vendido de verdade. Use dados fictícios.</div>
       </footer>
     </>
   );

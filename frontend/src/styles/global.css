@@ -125,6 +125,31 @@ main.container {
   font-size: 0.9rem;
 }
 
+.site-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 1.25rem;
+}
+
+.link-button {
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.narrow {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
 /* Início */
 .hero {
   padding-block: clamp(1rem, 5vw, 3.5rem) clamp(2.5rem, 7vw, 5rem);
