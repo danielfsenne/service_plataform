@@ -11,6 +11,7 @@ import { AppError } from './lib/errors.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { devRouter } from './routes/dev.js';
+import { docsRouter } from './routes/docs.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { servicesRouter } from './routes/services.js';
@@ -56,6 +57,7 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', gateway: gateway.name });
   });
+  app.use('/api/docs', docsRouter());
   app.use('/api/services', servicesRouter(prisma));
   app.use('/api/orders', ordersRouter(orders));
   app.use('/api', paymentsRouter(payments));

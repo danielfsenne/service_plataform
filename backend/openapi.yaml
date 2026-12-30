@@ -1,0 +1,245 @@
+openapi: 3.0.3
+info:
+  title: Ateliê Digital API
+  version: 1.0.0
+  description: |
+    Catálogo de serviços, pedidos e pagamentos PIX. Valores em centavos (`129000` = R$ 1.290,00).
+
+    O ID do pedido é um UUID aleatório e funciona como link privado, pois não há login.
+servers:
+  - url: /
+tags:
+  - name: Serviços
+  - name: Pedidos
+  - name: Pagamentos
+  - name: Webhooks
+  - name: Simulação
+paths:
+  /api/health:
+    get:
+      summary: Situação da API e gateway em uso
+      responses:
+        '200':
+          description: API no ar
+          content:
+            application/json:
+              example: { status: ok, gateway: mock }
+  /api/services:
+    get:
+      tags: [Serviços]
+      summary: Lista os serviços
+      responses:
+        '200':
+          description: Serviços ativos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  services: { type: array, items: { $ref: '#/components/schemas/Service' } }
+  /api/services/{slug}:
+    get:
+      tags: [Serviços]
+      summary: Detalha um serviço
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string }, example: landing-page }
+      responses:
+        '200':
+          description: Serviço encontrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service: { $ref: '#/components/schemas/Service' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/orders:
+    post:
+      tags: [Pedidos]
+      summary: Cria um pedido
+      description: O preço vem do banco. Campos desconhecidos, como um valor, são recusados com 422.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: UUID gerado pelo cliente. Repetir a chave com os mesmos dados devolve o mesmo pedido.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrder' }
+      responses:
+        '201': { $ref: '#/components/responses/Order' }
+        '200': { $ref: '#/components/responses/Order' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/orders/{id}:
+    get:
+      tags: [Pedidos]
+      summary: Consulta o pedido e o pagamento mais recente
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/orders/{id}/payments:
+    post:
+      tags: [Pagamentos]
+      summary: Inicia o PIX
+      description: Devolve 200 com a cobrança atual se houver uma em andamento. Após falha, cancelamento ou expiração, cria nova tentativa.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '201': { $ref: '#/components/responses/Payment' }
+        '200': { $ref: '#/components/responses/Payment' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+  /api/payments/{id}:
+    get:
+      tags: [Pagamentos]
+      summary: Consulta o pagamento
+      description: Enquanto pendente, também consulta o gateway, no máximo uma vez a cada 5 segundos.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Payment' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/webhooks/pagsmile:
+    post:
+      tags: [Webhooks]
+      summary: Recebe notificações do Pagsmile
+      description: A assinatura é conferida e o status é reconsultado no gateway antes de qualquer mudança.
+      parameters:
+        - name: Pagsmile-Signature
+          in: header
+          required: true
+          description: t=<unix>,v2=<HMAC-SHA256 do corpo bruto em hexadecimal>
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            example: { app_id: '1620000', out_trade_no: 3f0c, trade_no: '2022', trade_status: SUCCESS }
+      responses:
+        '200':
+          description: Notificação aceita
+          content:
+            text/plain: { example: success }
+        '401': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+  /api/dev/payments/{id}/simulate:
+    post:
+      tags: [Simulação]
+      summary: Define o resultado de um pagamento simulado
+      description: Só existe com PAYMENT_GATEWAY=mock. Nos demais modos, responde 404.
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result]
+              properties:
+                result: { type: string, enum: [SUCCEEDED, FAILED, CANCELED, EXPIRED] }
+      responses:
+        '200': { $ref: '#/components/responses/Payment' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Order:
+      description: Pedido
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              order: { $ref: '#/components/schemas/Order' }
+    Payment:
+      description: Pagamento
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              payment: { $ref: '#/components/schemas/Payment' }
+    Error:
+      description: Erro no formato padrão
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Service:
+      type: object
+      properties:
+        slug: { type: string, example: landing-page }
+        name: { type: string, example: Landing page }
+        summary: { type: string }
+        description: { type: string }
+        priceCents: { type: integer, example: 129000 }
+        deliveryDays: { type: integer, example: 15 }
+        includes: { type: array, items: { type: string } }
+    CreateOrder:
+      type: object
+      required: [serviceSlug, customer, briefing]
+      additionalProperties: false
+      properties:
+        serviceSlug: { type: string, example: landing-page }
+        customer:
+          type: object
+          required: [name, email, phone, cpf]
+          properties:
+            name: { type: string, minLength: 3, example: Maria Teste }
+            email: { type: string, format: email, example: maria@example.com }
+            phone: { type: string, example: (11) 98765-4321 }
+            cpf: { type: string, example: 529.982.247-25 }
+        briefing: { type: string, minLength: 10, maxLength: 1000, example: Preciso de uma página para minha loja. }
+    Order:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [PENDING, PAID, REFUNDED] }
+        serviceSlug: { type: string, description: Presente apenas na consulta do pedido }
+        serviceName: { type: string }
+        amountCents: { type: integer }
+        customer:
+          type: object
+          properties:
+            name: { type: string }
+            email: { type: string }
+            cpf: { type: string, example: '***.982.247-**' }
+        createdAt: { type: string, format: date-time }
+        payment:
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/Payment' }]
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        attempt: { type: integer, example: 1 }
+        gateway: { type: string, enum: [mock, pagsmile] }
+        status: { type: string, enum: [CREATED, PENDING, SUCCEEDED, FAILED, CANCELED, EXPIRED, REFUNDED] }
+        amountCents: { type: integer }
+        currency: { type: string, example: BRL }
+        qrCode: { type: string, nullable: true, description: Código PIX, só enquanto pendente }
+        expiresAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string, example: Confira os dados informados. }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+              example: { customer.cpf: Informe um CPF válido. }
