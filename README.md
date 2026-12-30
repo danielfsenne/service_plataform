@@ -51,7 +51,7 @@ npm run dev
 
 ### Banco de dados
 
-Não é preciso instalar nada: o SQLite usa o arquivo `backend/prisma/dev.db`. O comando `npm run db:setup` aplica as migrações e cadastra os serviços, e pode ser repetido sem duplicar dados. Após alterar o `schema.prisma`, use `npm run db:migrate`.
+Não é preciso instalar nada: o SQLite usa o arquivo `backend/prisma/dev.db`. O comando `npm run db:setup` gera o cliente do Prisma, aplica as migrações e cadastra os serviços, e pode ser repetido sem duplicar dados. Após alterar o `schema.prisma`, use `npm run db:migrate`.
 
 ### Dados para teste
 
@@ -223,7 +223,7 @@ cd backend && npm test    # API, regras de pagamento, webhook e Pagsmile
 cd frontend && npm test   # formulário de checkout
 ```
 
-Os testes do backend usam um banco próprio (`test.db`). `npm run typecheck` verifica os tipos nos dois projetos.
+Rode antes a instalação descrita em [Sem Docker](#sem-docker), incluindo o `npm run db:setup`. Os testes do backend usam um banco próprio (`test.db`). `npm run typecheck` verifica os tipos nos dois projetos.
 
 ## Uso de inteligência artificial
 

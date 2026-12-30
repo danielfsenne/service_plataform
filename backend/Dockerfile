@@ -10,4 +10,4 @@ ENV NODE_ENV=production DATABASE_URL=file:/data/app.db
 USER node
 EXPOSE 3333
 # Aplica migrações e atualiza o catálogo antes de subir a API
-CMD ["sh", "-c", "npm run db:setup && exec node dist/server.js"]
+CMD ["sh", "-c", "npm run db:deploy && exec node dist/server.js"]
