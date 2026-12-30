@@ -258,5 +258,5 @@ Rode antes a instalação descrita em [Sem Docker](#sem-docker), incluindo o `np
 
 - **Ferramenta:** Claude Code, da Anthropic.
 - **Etapas:** leitura da documentação do gateway, planejamento, escrita do código, testes e documentação.
-- **O que foi feito com IA:** o código do frontend, do backend, os testes, a configuração do Docker e este README foram gerados com a ferramenta. O tema, as tecnologias e o escopo foram definidos por mim.
+- **O que foi feito com IA:** o código do frontend, do backend, os testes, a configuração do Docker e este README foram gerados com a ferramenta e revisado por mim. O tema, as tecnologias e o escopo foram definidos por mim.
 - **Validação:** testes automatizados e checagem de tipos nos dois projetos, além de um percurso automatizado no Chrome, em desktop e celular, cobrindo login, histórico, filtros, aprovação, recusa, cancelamento, expiração e perda de conexão. O percurso foi repetido com Docker Compose. Ele revelou, por exemplo, um erro na navegação que os testes não pegavam.
