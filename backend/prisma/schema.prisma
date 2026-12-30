@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Valores monetários são sempre inteiros em centavos.
+model Service {
+  id           String  @id @default(uuid())
+  slug         String  @unique
+  name         String
+  summary      String
+  description  String
+  priceCents   Int
+  deliveryDays Int
+  includes     String
+  active       Boolean @default(true)
+  orders       Order[]
+}
+
+/// status: PENDING | PAID | REFUNDED
+model Order {
+  id             String    @id @default(uuid())
+  serviceId      String
+  service        Service   @relation(fields: [serviceId], references: [id])
+  // Cópia do serviço no momento da compra: mudar o catálogo não altera pedidos antigos.
+  serviceName    String
+  amountCents    Int
+  customerName   String
+  customerEmail  String
+  customerPhone  String
+  customerCpf    String
+  briefing       String
+  status         String    @default("PENDING")
+  idempotencyKey String    @unique
+  requestHash    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  payments       Payment[]
+}
+
+/// status: CREATED | PENDING | SUCCEEDED | FAILED | CANCELED | EXPIRED | REFUNDED
+model Payment {
+  id          String    @id @default(uuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id])
+  attempt     Int
+  gateway     String
+  // Identificador enviado ao gateway; é a chave de conciliação.
+  outTradeNo  String    @unique
+  tradeNo     String?
+  amountCents Int
+  currency    String    @default("BRL")
+  status      String    @default("CREATED")
+  qrCode      String?
+  expiresAt   DateTime?
+  checkedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Impede que dois cliques simultâneos criem duas cobranças.
+  @@unique([orderId, attempt])
+}
+
+/// Estado do gateway simulado. Usada apenas com PAYMENT_GATEWAY=mock.
+model MockTransaction {
+  outTradeNo  String   @id
+  tradeNo     String
+  amountCents Int
+  status      String
+  expiresAt   DateTime
+}
