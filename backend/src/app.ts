@@ -14,6 +14,7 @@ import { devRouter } from './routes/dev.js';
 import { ordersRouter } from './routes/orders.js';
 import { paymentsRouter } from './routes/payments.js';
 import { servicesRouter } from './routes/services.js';
+import { webhooksRouter } from './routes/webhooks.js';
 import { OrderService } from './services/orderService.js';
 import { PaymentService } from './services/paymentService.js';
 
@@ -34,6 +35,8 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_URL }));
 
+  // Antes do express.json, que consumiria o corpo bruto usado na assinatura.
+  app.use('/api/webhooks', webhooksRouter(payments));
   app.use(express.json({ limit: '20kb' }));
 
   // Limita só a criação de pedidos e cobranças; as consultas da tela são frequentes.
