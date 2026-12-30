@@ -1,6 +1,6 @@
 # Ateliê Digital
 
-Plataforma de serviços digitais com checkout por PIX. A pessoa escolhe um serviço, preenche os dados, paga e acompanha o status do pagamento em tempo real.
+Plataforma de serviços digitais com checkout por PIX. A pessoa escolhe um serviço, preenche os dados, paga e acompanha o status do pagamento. Com uma conta, que é opcional, também consulta o histórico de pedidos com filtros e paginação.
 
 Projeto feito para o desafio técnico de Desenvolvedor Full Stack Júnior. O objetivo é mostrar um fluxo completo de compra, pequeno e fácil de entender, com frontend, API, banco de dados e gateway de pagamento.
 
@@ -12,9 +12,9 @@ Projeto feito para o desafio técnico de Desenvolvedor Full Stack Júnior. O obj
 |---|---|
 | Frontend | React, TypeScript, Vite, React Router, React Hook Form, Zod |
 | Backend | Node.js, Express, TypeScript, Zod, Prisma, Pino |
-| Banco | SQLite |
+| Banco | PostgreSQL |
 | Testes | Vitest, Supertest, Testing Library |
-| Execução | Docker Compose, nginx |
+| Execução | Docker Compose localmente; Render e Neon no deploy |
 
 ## Como executar
 
@@ -31,10 +31,11 @@ O banco é criado e populado sozinho. Para usar outra porta, defina `WEB_PORT`. 
 
 ### Sem Docker
 
-Requer Node.js 18.18 ou superior. Use dois terminais.
+Requer Node.js 18.18 ou superior e um PostgreSQL. O do Docker Compose já serve. Use dois terminais.
 
 ```bash
 # Terminal 1: API em http://localhost:3333
+docker compose up -d --wait db
 cd backend
 cp .env.example .env
 npm ci
@@ -51,7 +52,7 @@ npm run dev
 
 ### Banco de dados
 
-Não é preciso instalar nada: o SQLite usa o arquivo `backend/prisma/dev.db`. O comando `npm run db:setup` gera o cliente do Prisma, aplica as migrações e cadastra os serviços, e pode ser repetido sem duplicar dados. Após alterar o `schema.prisma`, use `npm run db:migrate`.
+Com `docker compose up`, o banco é criado, migrado e populado sozinho. Fora do Docker, ele fica em `localhost:5433`. Para usar outro PostgreSQL, altere `DATABASE_URL`. O comando `npm run db:setup` gera o cliente do Prisma, aplica as migrações e cadastra os serviços, e pode ser repetido sem duplicar dados. Após alterar o `schema.prisma`, use `npm run db:migrate`.
 
 ### Dados para teste
 
@@ -64,9 +65,10 @@ Modelo em [`backend/.env.example`](backend/.env.example). O frontend não usa va
 | Variável | Descrição | Padrão |
 |---|---|---|
 | `PORT` | Porta da API | `3333` |
-| `DATABASE_URL` | Arquivo do SQLite, relativo a `backend/prisma` | `file:./dev.db` no exemplo |
+| `DATABASE_URL` | Endereço do PostgreSQL | banco do Docker Compose no exemplo |
 | `FRONTEND_URL` | Origem liberada no CORS | `http://localhost:5173` |
 | `TRUST_PROXY` | Quantidade de proxies à frente da API | `0` |
+| `STATIC_DIR` | Pasta do site compilado, entregue pela API | vazio; `public` na imagem Docker |
 | `PAYMENT_GATEWAY` | `mock` ou `pagsmile` | `mock` |
 | `PAGSMILE_BASE_URL` | Endereço do gateway | sandbox |
 | `PAGSMILE_APP_ID` | Identificador do app | — |
@@ -85,9 +87,9 @@ frontend/src
   lib/          validação, formatação e hooks
 backend/src
   routes/       HTTP: entrada, saída e códigos de status
-  services/     regras de pedido e pagamento
+  services/     regras de conta, pedido e pagamento
   gateways/     integração: interface comum, Pagsmile e simulador
-  middlewares/  tratamento de erros
+  middlewares/  tratamento de erros e pessoa logada
   config/       validação das variáveis de ambiente
 backend/prisma  modelo, migrações e carga inicial
 ```
@@ -96,7 +98,10 @@ As regras de negócio dependem só da interface `PaymentGateway`. Trocar o simul
 
 Decisões principais:
 
-- **SQLite:** suficiente para o escopo e dispensa instalar um servidor. Com o Prisma, migrar para PostgreSQL exigiria trocar o provider e recriar as migrações.
+- **PostgreSQL:** hospedagens gratuitas apagam arquivos locais ao reiniciar, então um banco em arquivo perderia contas e pedidos.
+- **Site e API na mesma origem:** a imagem Docker é única, e a API entrega o site compilado. O cookie de sessão funciona sem CORS nem cookies de terceiros.
+- **Login opcional:** a compra não exige conta. Quem entra tem os novos pedidos guardados no histórico.
+- **Sessão no banco:** permite encerrar o acesso na hora, o que um JWT não faz sem controle adicional.
 - **Centavos inteiros:** evitam erros de arredondamento.
 - **Consulta periódica na tela:** mais simples que WebSocket e funciona mesmo se o webhook atrasar.
 - **Preço copiado no pedido:** mudar o catálogo não altera compras antigas.
@@ -145,9 +150,12 @@ Documentação interativa em `/api/docs`; especificação em [`backend/openapi.y
 
 | Método e rota | Função |
 |---|---|
+| `POST /api/auth/register`, `/login`, `/logout` | Cadastra, entra e sai |
+| `GET /api/auth/me` | Pessoa logada |
 | `GET /api/services` | Lista os serviços |
 | `GET /api/services/:slug` | Detalha um serviço |
 | `POST /api/orders` | Cria um pedido |
+| `GET /api/orders?status=&service=&page=&pageSize=` | Histórico da pessoa logada |
 | `GET /api/orders/:id` | Consulta pedido e pagamento |
 | `POST /api/orders/:id/payments` | Inicia o PIX |
 | `GET /api/payments/:id` | Consulta o pagamento |
@@ -207,27 +215,40 @@ Os erros seguem sempre o mesmo formato. Exemplo com `422`:
 - Valor ou status enviado pelo navegador é recusado.
 - A assinatura do webhook é um HMAC-SHA256 do corpo original, comparado em tempo constante.
 - Mudanças de status acontecem em um único ponto e em transação. Eventos repetidos ou atrasados não desfazem uma aprovação.
+- Senhas são guardadas com scrypt e salt. O token de sessão fica em cookie `httpOnly` e `SameSite=Lax`, e o banco guarda só o hash dele.
+- Pedidos feitos com login respondem 404 para qualquer outra pessoa.
 - `Idempotency-Key` evita pedidos duplicados, e cliques simultâneos geram uma só cobrança.
-- Há limite de requisições na criação de pedidos e pagamentos, e o CPF aparece mascarado nas respostas.
+- Há limite de requisições no login, no cadastro e na criação de pedidos e pagamentos, e o CPF aparece mascarado nas respostas.
 
 Limitações conhecidas:
 
-- Não há login. O link do pedido contém um UUID aleatório, e quem tiver o link vê o pedido.
+- Nas compras sem login, o link do pedido contém um UUID aleatório, e quem tiver o link vê o pedido.
+- Não há confirmação de e-mail nem recuperação de senha. O cadastro informa se um e-mail já tem conta.
 - O CPF é guardado sem criptografia. Em produção, deveria ser cifrado e ter prazo de retenção.
 - O `npm audit` aponta alertas no React Router 6 e na CLI do Prisma 6. As correções exigem versões incompatíveis com Node 18. A aplicação não usa os recursos de SSR citados nem redireciona para endereços informados pelo usuário.
+
+## Deploy
+
+O arquivo [`render.yaml`](render.yaml) descreve o serviço, com planos gratuitos:
+
+1. Crie um projeto PostgreSQL no [Neon](https://neon.com) e copie a conexão **direta**, sem *pooling*, pois as migrações precisam dela.
+2. No [Render](https://render.com), escolha *New > Blueprint* e selecione este repositório.
+3. Cole a conexão do Neon em `DATABASE_URL`.
+
+As migrações rodam a cada início. No plano gratuito, o serviço dorme após 15 minutos sem uso, e o primeiro acesso seguinte leva cerca de um minuto.
 
 ## Testes
 
 ```bash
-cd backend && npm test    # API, regras de pagamento, webhook e Pagsmile
-cd frontend && npm test   # formulário de checkout
+cd backend && npm test    # API, contas, histórico, pagamento e webhook
+cd frontend && npm test   # checkout e histórico
 ```
 
-Rode antes a instalação descrita em [Sem Docker](#sem-docker), incluindo o `npm run db:setup`. Os testes do backend usam um banco próprio (`test.db`). `npm run typecheck` verifica os tipos nos dois projetos.
+Rode antes a instalação descrita em [Sem Docker](#sem-docker), incluindo o `npm run db:setup`. Os testes do backend usam um banco próprio (`atelie_test`), criado automaticamente. `npm run typecheck` verifica os tipos nos dois projetos.
 
 ## Uso de inteligência artificial
 
 - **Ferramenta:** Claude Code, da Anthropic.
 - **Etapas:** leitura da documentação do gateway, planejamento, escrita do código, testes e documentação.
 - **O que foi feito com IA:** o código do frontend, do backend, os testes, a configuração do Docker e este README foram gerados com a ferramenta. O tema, as tecnologias e o escopo foram definidos por mim.
-- **Validação:** testes automatizados e checagem de tipos nos dois projetos, além de um percurso automatizado no Chrome, em desktop e celular, cobrindo aprovação, recusa, cancelamento, expiração e perda de conexão. O percurso foi repetido com Docker Compose. Ele revelou, por exemplo, um erro na navegação que os testes não pegavam.
+- **Validação:** testes automatizados e checagem de tipos nos dois projetos, além de um percurso automatizado no Chrome, em desktop e celular, cobrindo login, histórico, filtros, aprovação, recusa, cancelamento, expiração e perda de conexão. O percurso foi repetido com Docker Compose. Ele revelou, por exemplo, um erro na navegação que os testes não pegavam.
