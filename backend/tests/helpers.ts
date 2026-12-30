@@ -17,6 +17,7 @@ export async function resetDb() {
   await prisma.payment.deleteMany();
   await prisma.order.deleteMany();
   await prisma.mockTransaction.deleteMany();
+  await prisma.user.deleteMany();
   await prisma.service.deleteMany();
   await prisma.service.create({
     data: {
@@ -37,8 +38,17 @@ export const validOrder = () => ({
   briefing: 'Preciso de uma página para minha loja.',
 });
 
-export const postOrder = (app: App, body: object = validOrder(), key: string = randomUUID()) =>
-  request(app).post('/api/orders').set('Idempotency-Key', key).send(body);
+export type Agent = ReturnType<typeof request.agent>;
+
+/** Cliente que guarda cookies, já logado com uma conta nova. */
+export async function loggedAgent(app: App, email: string): Promise<Agent> {
+  const agent = request.agent(app);
+  await agent.post('/api/auth/register').send({ name: 'Pessoa Teste', email, password: 'senha-segura' }).expect(201);
+  return agent;
+}
+
+export const postOrder = (app: App, body: object = validOrder(), key: string = randomUUID(), agent?: Agent) =>
+  (agent ?? request(app)).post('/api/orders').set('Idempotency-Key', key).send(body);
 
 export async function startPayment(app: App) {
   const orderId = (await postOrder(app)).body.order.id as string;

@@ -5,10 +5,12 @@ info:
   description: |
     Catálogo de serviços, pedidos e pagamentos PIX. Valores em centavos (`129000` = R$ 1.290,00).
 
-    O ID do pedido é um UUID aleatório e funciona como link privado, pois não há login.
+    O login é opcional. Pedidos feitos com login só são visíveis para o dono. Nos pedidos sem login, o ID
+    é um UUID aleatório que funciona como link privado.
 servers:
   - url: /
 tags:
+  - name: Conta
   - name: Serviços
   - name: Pedidos
   - name: Pagamentos
@@ -24,6 +26,66 @@ paths:
           content:
             application/json:
               example: { status: ok, gateway: mock }
+  /api/auth/register:
+    post:
+      tags: [Conta]
+      summary: Cria a conta e inicia a sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 3, example: Maria Teste }
+                email: { type: string, format: email, example: maria@example.com }
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        '201': { $ref: '#/components/responses/Session' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/auth/login:
+    post:
+      tags: [Conta]
+      summary: Inicia a sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: maria@example.com }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/auth/logout:
+    post:
+      tags: [Conta]
+      summary: Encerra a sessão
+      responses:
+        '204': { description: Sessão encerrada }
+  /api/auth/me:
+    get:
+      tags: [Conta]
+      summary: Pessoa logada, ou null
+      responses:
+        '200':
+          description: Situação da sessão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    nullable: true
+                    allOf: [{ $ref: '#/components/schemas/User' }]
   /api/services:
     get:
       tags: [Serviços]
@@ -54,6 +116,33 @@ paths:
                   service: { $ref: '#/components/schemas/Service' }
         '404': { $ref: '#/components/responses/Error' }
   /api/orders:
+    get:
+      tags: [Pedidos]
+      summary: Histórico de pedidos da pessoa logada
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, PAID, REFUNDED] } }
+        - { name: service, in: query, description: Slug do serviço, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 5 } }
+      responses:
+        '200':
+          description: Pedidos, do mais novo ao mais antigo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  pagination:
+                    type: object
+                    properties:
+                      page: { type: integer, example: 1 }
+                      pageSize: { type: integer, example: 5 }
+                      total: { type: integer, example: 12 }
+                      totalPages: { type: integer, example: 3 }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     post:
       tags: [Pedidos]
       summary: Cria um pedido
@@ -150,9 +239,19 @@ paths:
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
 components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: session }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
   responses:
+    Session:
+      description: Sessão iniciada. O cookie httpOnly "session" vem no header Set-Cookie.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user: { $ref: '#/components/schemas/User' }
     Order:
       description: Pedido
       content:
@@ -175,6 +274,12 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
     Service:
       type: object
       properties:
@@ -205,7 +310,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         status: { type: string, enum: [PENDING, PAID, REFUNDED] }
-        serviceSlug: { type: string, description: Presente apenas na consulta do pedido }
+        serviceSlug: { type: string, description: Ausente na resposta da criação }
         serviceName: { type: string }
         amountCents: { type: integer }
         customer:
