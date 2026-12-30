@@ -33,7 +33,8 @@ export function createApp({ env, prisma, gateway }: AppDeps) {
   app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(pinoHttp({ logger }));
-  app.use(helmet());
+  // A aplicação roda em HTTP local; forçar HTTPS quebraria a página do Swagger em alguns navegadores.
+  app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
   app.use(cors({ origin: env.FRONTEND_URL }));
 
   // Antes do express.json, que consumiria o corpo bruto usado na assinatura.
