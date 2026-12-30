@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { onlyDigits } from './format';
 
+// Evita o uso de eval pelo Zod, bloqueado pela política de segurança (CSP) do nginx.
+z.config({ jitless: true });
+
 function isValidCpf(value: string): boolean {
   const cpf = onlyDigits(value);
   if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
