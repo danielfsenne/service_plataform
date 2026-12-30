@@ -1,7 +1,28 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: atelie
+      POSTGRES_PASSWORD: atelie
+      POSTGRES_DB: atelie
+    ports:
+      # Acessível só desta máquina, para rodar a API e os testes fora do Docker.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U atelie]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   backend:
     build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
+      DATABASE_URL: postgresql://atelie:atelie@db:5432/atelie
       FRONTEND_URL: http://localhost:${WEB_PORT:-8088}
       TRUST_PROXY: 1
       PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-mock}
@@ -9,8 +30,6 @@ services:
       PAGSMILE_APP_ID: ${PAGSMILE_APP_ID:-}
       PAGSMILE_SECURITY_KEY: ${PAGSMILE_SECURITY_KEY:-}
       PAGSMILE_NOTIFY_URL: ${PAGSMILE_NOTIFY_URL:-}
-    volumes:
-      - db:/data
     healthcheck:
       test: [CMD, node, -e, "fetch('http://localhost:3333/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 5s
@@ -26,4 +45,4 @@ services:
         condition: service_healthy
 
 volumes:
-  db:
+  pgdata:

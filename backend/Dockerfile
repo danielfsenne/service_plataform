@@ -5,8 +5,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npx prisma generate && npm run build && mkdir /data && chown node:node /data
-ENV NODE_ENV=production DATABASE_URL=file:/data/app.db
+RUN npx prisma generate && npm run build
+ENV NODE_ENV=production
 USER node
 EXPOSE 3333
 # Aplica migrações e atualiza o catálogo antes de subir a API

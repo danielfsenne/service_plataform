@@ -10,7 +10,7 @@ const toResponse = (service: Service) => ({
   description: service.description,
   priceCents: service.priceCents,
   deliveryDays: service.deliveryDays,
-  // O SQLite não tem listas; os itens são guardados um por linha.
+  // Os itens são guardados em um texto, um por linha.
   includes: service.includes.split('\n'),
 });
 

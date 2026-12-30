@@ -1,8 +1,9 @@
 import { execSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
 
-/** Cria um banco vazio só para os testes, sem tocar no de desenvolvimento. */
+/** Cria e migra um banco só para os testes, sem tocar no de desenvolvimento. */
 export default function setup() {
-  rmSync('prisma/test.db', { force: true });
-  execSync('npx prisma migrate deploy', { env: { ...process.env, DATABASE_URL: 'file:./test.db' }, stdio: 'pipe' });
+  execSync('npx prisma migrate deploy', {
+    env: { ...process.env, DATABASE_URL: 'postgresql://atelie:atelie@localhost:5433/atelie_test' },
+    stdio: 'pipe',
+  });
 }
