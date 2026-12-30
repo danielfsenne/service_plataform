@@ -4,6 +4,7 @@ import { api, ApiError, type Order, type Payment, type PaymentStatus } from '../
 import { Loading, LoadError } from '../components/Feedback';
 import { PixPayment } from '../components/PixPayment';
 import { SimulatorPanel } from '../components/SimulatorPanel';
+import { useAuth } from '../lib/auth';
 import { formatPrice } from '../lib/format';
 import { useFetch } from '../lib/useFetch';
 import { useTitle } from '../lib/useTitle';
@@ -42,6 +43,7 @@ export function OrderPage() {
 }
 
 function OrderDetails({ order }: { order: Order }) {
+  const { user } = useAuth();
   const [payment, setPayment] = useState(order.payment);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -136,7 +138,9 @@ function OrderDetails({ order }: { order: Order }) {
         <p className="total">
           <span>Total</span> <strong>{formatPrice(order.amountCents)}</strong>
         </p>
-        <p className="hint">Guarde o endereço desta página para voltar ao pedido.</p>
+        <p className="hint">
+          {user ? <Link to="/pedidos">Ver meus pedidos</Link> : 'Guarde o endereço desta página para voltar ao pedido.'}
+        </p>
       </aside>
     </div>
   );

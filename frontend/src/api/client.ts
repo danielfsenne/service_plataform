@@ -24,8 +24,14 @@ export interface Order {
   status: 'PENDING' | 'PAID' | 'REFUNDED';
   serviceName: string;
   amountCents: number;
+  createdAt: string;
   customer: { name: string; email: string; cpf: string };
   payment: Payment | null;
+}
+
+export interface OrderPage {
+  orders: Order[];
+  pagination: { page: number; pageSize: number; total: number; totalPages: number };
 }
 
 export interface User {
@@ -90,6 +96,8 @@ export const api = {
     request<{ service: Service }>(`/services/${encodeURIComponent(slug)}`, { signal }).then((r) => r.service),
   createOrder: (order: NewOrder, idempotencyKey: string) =>
     request<{ order: Order }>('/orders', post(order, { 'Idempotency-Key': idempotencyKey })).then((r) => r.order),
+  listOrders: (query: URLSearchParams, signal?: AbortSignal) =>
+    request<OrderPage>(`/orders?${query}`, { signal }),
   getOrder: (id: string, signal?: AbortSignal) =>
     request<{ order: Order }>(`/orders/${encodeURIComponent(id)}`, { signal }).then((r) => r.order),
   startPayment: (orderId: string) =>

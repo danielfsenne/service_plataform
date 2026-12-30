@@ -10,6 +10,7 @@ import { AccountPage } from './pages/AccountPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { HomePage } from './pages/HomePage';
 import { OrderPage } from './pages/OrderPage';
+import { OrdersPage } from './pages/OrdersPage';
 import { ServicePage } from './pages/ServicePage';
 import './styles/global.css';
 
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/servicos/:slug', element: <ServicePage /> },
       { path: '/checkout/:slug', element: <CheckoutPage /> },
+      { path: '/pedidos', element: <OrdersPage /> },
       { path: '/pedidos/:id', element: <OrderPage /> },
       { path: '/entrar', element: <AccountPage key="login" mode="login" /> },
       { path: '/cadastro', element: <AccountPage key="register" mode="register" /> },

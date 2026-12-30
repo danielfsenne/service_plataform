@@ -28,6 +28,7 @@ export function Layout() {
           <nav aria-label="Principal">
             <Link to="/#servicos">Serviços</Link>
             {!loading && !user && <Link to="/entrar">Entrar</Link>}
+            {user && <Link to="/pedidos">Meus pedidos</Link>}
             {user && (
               <button className="link-button" onClick={handleLogout}>
                 Sair

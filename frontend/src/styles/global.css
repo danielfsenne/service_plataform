@@ -400,6 +400,77 @@ textarea {
   color: #7d1d16;
 }
 
+select {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* Histórico */
+.filters {
+  max-width: 34rem;
+}
+
+.order-list {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.order-list a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 1rem;
+  padding: 1rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.order-list a:hover {
+  background: var(--surface);
+}
+
+.order-list small {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.order-list strong + strong,
+.badge {
+  justify-self: end;
+}
+
+.badge {
+  padding: 0.1rem 0.6rem;
+  border-radius: 6px;
+  background: #e2ebe8;
+  font-size: 0.875rem;
+}
+
+.badge-PENDING {
+  background: #fff1c2;
+}
+
+.badge-PAID {
+  background: var(--success);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.pagination .button:disabled {
+  cursor: not-allowed;
+}
+
 /* Carregamento e status */
 .feedback {
   padding-block: 3rem;
